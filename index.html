@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compound Score</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      font-family: 'Segoe UI', sans-serif;
+      color: #fff;
+      padding: 3rem 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 3rem;
+      max-width: 780px;
+      width: 100%;
+    }
+    h2 {
+      font-size: 2.2rem;
+      background: linear-gradient(90deg, #f6d365, #fda085);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.4rem;
+      text-align: center;
+    }
+    .subtitle {
+      color: rgba(255,255,255,0.4);
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+    .section-title {
+      font-size: 0.8rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.35);
+      margin-bottom: 1.2rem;
+    }
+
+    /* ── Sliders ── */
+    .slider-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 90px 28px;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .slider-row label { font-size: 0.82rem; color: rgba(255,255,255,0.5); }
+    .slider-row input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 4px; border-radius: 50px;
+      background: rgba(255,255,255,0.12); outline: none; cursor: pointer;
+    }
+    .slider-row input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: linear-gradient(135deg, #f6d365, #fda085);
+      cursor: pointer; box-shadow: 0 0 6px rgba(253,160,133,0.5);
+    }
+    .slider-row input[type="number"] {
+      width: 100%; padding: 0.4rem 0.5rem;
+      font-size: 0.9rem; text-align: center;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px; color: #fff; outline: none;
+      font-family: inherit;
+    }
+    .slider-row input[type="number"]:focus { border-color: #fda085; }
+    .slider-unit { font-size: 0.78rem; color: rgba(255,255,255,0.3); }
+
+    /* ── Score metrics ── */
+    .score-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin: 1.2rem 0 1rem;
+    }
+    .score-metric {
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px; padding: 0.9rem; text-align: center;
+    }
+    .score-metric .s-value {
+      font-size: 1.8rem; font-weight: 700;
+      background: linear-gradient(90deg, #f6d365, #fda085);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; line-height: 1;
+    }
+    .score-metric .s-unit { font-size: 0.72rem; color: rgba(255,255,255,0.35); margin-top: 0.2rem; }
+    .score-metric .s-label { font-size: 0.78rem; color: rgba(255,255,255,0.45); margin-top: 0.15rem; }
+
+    .score-category {
+      display: inline-block; font-size: 0.85rem;
+      color: rgba(255,255,255,0.65);
+      background: rgba(255,255,255,0.07);
+      padding: 0.3rem 0.85rem; border-radius: 50px;
+      border: 1px solid rgba(255,255,255,0.1); margin-bottom: 0.75rem;
+    }
+    .score-bar-track {
+      background: rgba(255,255,255,0.06); border-radius: 50px;
+      height: 8px; overflow: hidden; margin-bottom: 0.5rem;
+    }
+    .score-bar {
+      height: 100%; border-radius: 50px;
+      background: linear-gradient(90deg, #f6d365, #fda085);
+      transition: width 0.3s ease; width: 0%;
+    }
+    .score-bands {
+      display: flex; justify-content: space-between;
+      font-size: 0.62rem; color: rgba(255,255,255,0.22); letter-spacing: 0.03em;
+    }
+
+    /* ── Zwift sim ── */
+    .zwift-routes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1rem; }
+    .zwift-route {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 1rem;
+    }
+    .route-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 0.75rem; padding-bottom: 0.6rem;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .route-name { font-size: 0.9rem; font-weight: 600; color: rgba(255,255,255,0.85); }
+    .route-grade { font-size: 0.72rem; color: rgba(255,255,255,0.35); }
+    .rider-block { padding: 0.55rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .rider-block:last-child { border-bottom: none; padding-bottom: 0; }
+    .rider-label { font-size: 0.7rem; color: rgba(255,255,255,0.38); margin-bottom: 0.25rem; }
+    .rider-speed { font-size: 1.5rem; font-weight: 700; color: rgba(255,255,255,0.7); line-height: 1.1; }
+    .you-speed {
+      background: linear-gradient(90deg, #f6d365, #fda085);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .pog-speed {
+      background: linear-gradient(90deg, #63b3ed, #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .rider-dist { font-size: 0.78rem; color: rgba(255,255,255,0.35); margin-top: 0.1rem; }
+    .rider-cs { font-size: 0.72rem; color: rgba(255,255,255,0.28); margin-top: 0.05rem; }
+  </style>
+</head>
+<body>
+  <h2>Compound Score</h2>
+  <p class="subtitle">5-min power &nbsp;·&nbsp; W²/kg &nbsp;·&nbsp; Zwift simulation</p>
+
+  <div class="card">
+    <h3 class="section-title">5-Min Compound Score</h3>
+
+    <div class="slider-row">
+      <label>Height</label>
+      <input type="range" id="height-slider" min="150" max="210" step="1" value="175" oninput="syncHeight('slider')" />
+      <input type="number" id="height-input" min="150" max="210" step="1" value="175" oninput="syncHeight('input')" />
+      <span class="slider-unit">cm</span>
+    </div>
+    <div class="slider-row">
+      <label>Body weight</label>
+      <input type="range" id="weight-slider" min="40" max="130" step="0.5" value="70" oninput="syncWeight('slider')" />
+      <input type="number" id="weight-input" min="40" max="130" step="0.5" value="70" oninput="syncWeight('input')" />
+      <span class="slider-unit">kg</span>
+    </div>
+    <div class="slider-row">
+      <label>5-min power</label>
+      <input type="range" id="power-slider" min="100" max="600" step="1" value="300" oninput="syncPower('slider')" />
+      <input type="number" id="power-input" min="100" max="600" step="1" value="300" oninput="syncPower('input')" />
+      <span class="slider-unit">W</span>
+    </div>
+
+    <div class="score-metrics">
+      <div class="score-metric">
+        <div class="s-value" id="score-compound">—</div>
+        <div class="s-unit">W²/kg</div>
+        <div class="s-label">Compound Score</div>
+      </div>
+      <div class="score-metric">
+        <div class="s-value" id="score-wkg">—</div>
+        <div class="s-unit">W/kg</div>
+        <div class="s-label">Power to Weight</div>
+      </div>
+    </div>
+
+    <div class="score-category" id="score-category">—</div>
+    <div class="score-bar-track"><div class="score-bar" id="score-bar"></div></div>
+    <div class="score-bands">
+      <span>Untrained</span><span>Cat 5</span><span>Cat 4</span><span>Cat 3</span><span>Cat 2</span><span>Cat 1</span><span>Pro</span>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top: 1.5rem;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.2rem;">
+      <h3 class="section-title" style="margin-bottom:0;">Zwift Simulation — 5 Min</h3>
+      <button id="avg-settings-btn" onclick="toggleAvgSettings()" title="Average rider settings"
+        style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px;
+               color:rgba(255,255,255,0.5); font-size:1rem; width:2rem; height:2rem; cursor:pointer;
+               display:flex; align-items:center; justify-content:center; transition:all 0.2s ease; flex-shrink:0;">⚙</button>
+    </div>
+    <p style="font-size:0.78rem; color:rgba(255,255,255,0.3); margin-bottom:1.2rem; margin-top:-0.5rem;">
+      CdA from DuBois BSA × 0.173 (70 kg / 175 cm → 0.320 m²) &nbsp;|&nbsp; 8 kg bike · Crr 0.004
+    </p>
+    <div class="zwift-routes">
+      <div class="zwift-route">
+        <div class="route-header">
+          <span class="route-name">Flat</span>
+          <span class="route-grade">0% grade</span>
+        </div>
+        <div class="rider-block avg-block">
+          <div class="rider-label">Avg · <span id="avg-ref-h-f">175</span> cm · <span id="avg-ref-w-f">70</span> kg · <span id="avg-power-f">—</span> W · CdA <span id="avg-cda-f">—</span></div>
+          <div class="rider-speed" id="avg-flat-speed">—</div>
+          <div class="rider-dist" id="avg-flat-dist">—</div>
+          <div class="rider-cs">Compound: <span id="avg-cs-f">—</span> W²/kg</div>
+        </div>
+        <div class="rider-block you-block">
+          <div class="rider-label">You · <span id="sim-height-f">—</span> cm · <span id="sim-weight-f">—</span> kg · <span id="sim-power-f">—</span> W · CdA <span id="your-cda-f">—</span></div>
+          <div class="rider-speed you-speed" id="your-flat-speed">—</div>
+          <div class="rider-dist" id="your-flat-dist">—</div>
+          <div class="rider-cs">Compound: <span id="your-cs-f">—</span> W²/kg</div>
+        </div>
+        <div class="rider-block pog-block">
+          <div class="rider-label">Pogačar · 176 cm · 66 kg · ~510 W est. · CdA <span id="pog-cda-f">—</span></div>
+          <div class="rider-speed pog-speed" id="pog-flat-speed">—</div>
+          <div class="rider-dist" id="pog-flat-dist">—</div>
+          <div class="rider-cs">Compound: <span id="pog-cs-f">—</span> W²/kg</div>
+        </div>
+      </div>
+      <div class="zwift-route">
+        <div class="route-header">
+          <span class="route-name">6% Incline</span>
+          <span class="route-grade">6% grade</span>
+        </div>
+        <div class="rider-block avg-block">
+          <div class="rider-label">Avg · <span id="avg-ref-h-i">175</span> cm · <span id="avg-ref-w-i">70</span> kg · <span id="avg-power-i">—</span> W · CdA <span id="avg-cda-i">—</span></div>
+          <div class="rider-speed" id="avg-incline-speed">—</div>
+          <div class="rider-dist" id="avg-incline-dist">—</div>
+          <div class="rider-cs">Compound: <span id="avg-cs-i">—</span> W²/kg</div>
+        </div>
+        <div class="rider-block you-block">
+          <div class="rider-label">You · <span id="sim-height-i">—</span> cm · <span id="sim-weight-i">—</span> kg · <span id="sim-power-i">—</span> W · CdA <span id="your-cda-i">—</span></div>
+          <div class="rider-speed you-speed" id="your-incline-speed">—</div>
+          <div class="rider-dist" id="your-incline-dist">—</div>
+          <div class="rider-cs">Compound: <span id="your-cs-i">—</span> W²/kg</div>
+        </div>
+        <div class="rider-block pog-block">
+          <div class="rider-label">Pogačar · 176 cm · 66 kg · ~510 W est. · CdA <span id="pog-cda-i">—</span></div>
+          <div class="rider-speed pog-speed" id="pog-incline-speed">—</div>
+          <div class="rider-dist" id="pog-incline-dist">—</div>
+          <div class="rider-cs">Compound: <span id="pog-cs-i">—</span> W²/kg</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="avg-settings-card" style="margin-top: 1.5rem; display: none;">
+    <h3 class="section-title">Average Rider Reference</h3>
+    <div class="slider-row">
+      <label>Height</label>
+      <input type="range" id="avg-height-slider" min="150" max="210" step="1" value="175" oninput="syncAvgHeight('slider')" />
+      <input type="number" id="avg-height-input" min="150" max="210" step="1" value="175" oninput="syncAvgHeight('input')" />
+      <span class="slider-unit">cm</span>
+    </div>
+    <div class="slider-row">
+      <label>Body weight</label>
+      <input type="range" id="avg-weight-slider" min="40" max="130" step="0.5" value="70" oninput="syncAvgWeight('slider')" />
+      <input type="number" id="avg-weight-input" min="40" max="130" step="0.5" value="70" oninput="syncAvgWeight('input')" />
+      <span class="slider-unit">kg</span>
+    </div>
+  </div>
+
+  <script>
+    const SCORE_BANDS = [
+      { max:  900, label: 'Untrained', pct:  8 },
+      { max: 1300, label: 'Cat 5',     pct: 22 },
+      { max: 1700, label: 'Cat 4',     pct: 37 },
+      { max: 2200, label: 'Cat 3',     pct: 55 },
+      { max: 2700, label: 'Cat 2',     pct: 72 },
+      { max: 3200, label: 'Cat 1',     pct: 88 },
+      { max: Infinity, label: 'Pro / World Class', pct: 100 },
+    ];
+
+    function updateScore() {
+      const weight = parseFloat(document.getElementById('weight-input').value);
+      const power  = parseFloat(document.getElementById('power-input').value);
+      if (isNaN(weight) || isNaN(power) || weight <= 0 || power <= 0) return;
+
+      const wkg      = power / weight;
+      const compound = power * wkg;
+      const band     = SCORE_BANDS.find(b => compound < b.max) || SCORE_BANDS[SCORE_BANDS.length - 1];
+      const prevBand = SCORE_BANDS[SCORE_BANDS.indexOf(band) - 1];
+      const bandMin  = prevBand ? prevBand.max : 0;
+      const bandMax  = isFinite(band.max) ? band.max : bandMin + 500;
+      const prevPct  = prevBand ? prevBand.pct : 0;
+      const barPct   = prevPct + Math.min((compound - bandMin) / (bandMax - bandMin), 1) * (band.pct - prevPct);
+
+      document.getElementById('score-compound').textContent = compound.toFixed(0);
+      document.getElementById('score-wkg').textContent      = wkg.toFixed(2);
+      document.getElementById('score-category').textContent = band.label;
+      document.getElementById('score-bar').style.width      = barPct + '%';
+    }
+
+    function syncHeight(source) {
+      const val = source === 'slider'
+        ? document.getElementById('height-slider').value
+        : document.getElementById('height-input').value;
+      document.getElementById('height-slider').value = val;
+      document.getElementById('height-input').value  = val;
+      localStorage.setItem('cpBodyHeight', val);
+      updateSim();
+    }
+
+    function syncWeight(source) {
+      const val = source === 'slider'
+        ? document.getElementById('weight-slider').value
+        : document.getElementById('weight-input').value;
+      document.getElementById('weight-slider').value = val;
+      document.getElementById('weight-input').value  = val;
+      localStorage.setItem('cpBodyWeight', val);
+      updateScore();
+      updateSim();
+    }
+
+    function syncPower(source) {
+      const val = source === 'slider'
+        ? document.getElementById('power-slider').value
+        : document.getElementById('power-input').value;
+      document.getElementById('power-slider').value = val;
+      document.getElementById('power-input').value  = val;
+      updateScore();
+      updateSim();
+    }
+
+    function toggleAvgSettings() {
+      const card = document.getElementById('avg-settings-card');
+      const btn  = document.getElementById('avg-settings-btn');
+      const open = card.style.display === 'none';
+      card.style.display  = open ? 'block' : 'none';
+      btn.style.color     = open ? 'rgba(253,160,133,0.9)' : 'rgba(255,255,255,0.5)';
+      btn.style.borderColor = open ? 'rgba(253,160,133,0.4)' : 'rgba(255,255,255,0.12)';
+    }
+
+    function syncAvgHeight(source) {
+      const val = source === 'slider'
+        ? document.getElementById('avg-height-slider').value
+        : document.getElementById('avg-height-input').value;
+      document.getElementById('avg-height-slider').value = val;
+      document.getElementById('avg-height-input').value  = val;
+      updateSim();
+    }
+
+    function syncAvgWeight(source) {
+      const val = source === 'slider'
+        ? document.getElementById('avg-weight-slider').value
+        : document.getElementById('avg-weight-input').value;
+      document.getElementById('avg-weight-slider').value = val;
+      document.getElementById('avg-weight-input').value  = val;
+      updateSim();
+    }
+
+    const ZW = { bikeMass: 8, rho: 1.225, Crr: 0.004, g: 9.81, eff: 0.97 };
+
+    function calcCdA(heightCm, massKg) {
+      const bsa = 0.007184 * Math.pow(massKg, 0.425) * Math.pow(heightCm, 0.725);
+      return bsa * 0.173;
+    }
+
+    function calcSpeed(powerW, riderMassKg, gradePercent, CdA) {
+      const grade     = gradePercent / 100;
+      const totalMass = riderMassKg + ZW.bikeMass;
+      const cosT      = Math.cos(Math.atan(grade));
+      const sinT      = Math.sin(Math.atan(grade));
+      let lo = 0, hi = 30;
+      for (let i = 0; i < 120; i++) {
+        const v = (lo + hi) / 2;
+        const p = (0.5 * CdA * ZW.rho * v * v + ZW.Crr * totalMass * ZW.g * cosT + totalMass * ZW.g * sinT) * v / ZW.eff;
+        if (p < powerW) lo = v; else hi = v;
+      }
+      return (lo + hi) / 2;
+    }
+
+    function updateSim() {
+      const weight = parseFloat(document.getElementById('weight-input').value);
+      const power  = parseFloat(document.getElementById('power-input').value);
+      const height = parseFloat(document.getElementById('height-input').value);
+      const AVG_H  = parseFloat(document.getElementById('avg-height-input').value) || 175;
+      const AVG_W  = parseFloat(document.getElementById('avg-weight-input').value) || 70;
+      const AVG_P  = (!isNaN(weight) && !isNaN(power) && weight > 0)
+        ? Math.round(power * Math.sqrt(AVG_W / weight))
+        : 300;
+      const DUR = 300;
+      const POG_W = 66, POG_H = 176, POG_P = 510;
+
+      const avgCdA  = calcCdA(AVG_H, AVG_W);
+      const pogCdA  = calcCdA(POG_H, POG_W);
+      const yourCdA = (!isNaN(height) && !isNaN(weight)) ? calcCdA(height, weight) : null;
+
+      for (const [grade, suffix] of [[0, 'flat'], [6, 'incline']]) {
+        const avgV  = calcSpeed(AVG_P, AVG_W, grade, avgCdA);
+        const pogV  = calcSpeed(POG_P, POG_W, grade, pogCdA);
+        const yourV = (yourCdA && !isNaN(power)) ? calcSpeed(power, weight, grade, yourCdA) : null;
+
+        document.getElementById(`avg-${suffix}-speed`).textContent  = (avgV * 3.6).toFixed(1) + ' km/h';
+        document.getElementById(`avg-${suffix}-dist`).textContent   = (avgV * DUR / 1000).toFixed(2) + ' km';
+        document.getElementById(`your-${suffix}-speed`).textContent = yourV ? (yourV * 3.6).toFixed(1) + ' km/h' : '—';
+        document.getElementById(`your-${suffix}-dist`).textContent  = yourV ? (yourV * DUR / 1000).toFixed(2) + ' km' : '—';
+        document.getElementById(`pog-${suffix}-speed`).textContent  = (pogV * 3.6).toFixed(1) + ' km/h';
+        document.getElementById(`pog-${suffix}-dist`).textContent   = (pogV * DUR / 1000).toFixed(2) + ' km';
+        document.getElementById(`avg-cda-${suffix[0]}`).textContent  = avgCdA.toFixed(3);
+        document.getElementById(`pog-cda-${suffix[0]}`).textContent  = pogCdA.toFixed(3);
+        document.getElementById(`your-cda-${suffix[0]}`).textContent = yourCdA ? yourCdA.toFixed(3) : '—';
+      }
+
+      const avgCS  = (AVG_P * AVG_P / AVG_W).toFixed(0);
+      const pogCS  = (POG_P * POG_P / POG_W).toFixed(0);
+      const yourCS = (!isNaN(weight) && !isNaN(power) && weight > 0) ? (power * power / weight).toFixed(0) : '—';
+
+      const hLabel = isNaN(height) ? '—' : height;
+      const wLabel = isNaN(weight) ? '—' : weight;
+      const pLabel = isNaN(power)  ? '—' : power;
+      ['f', 'i'].forEach(s => {
+        document.getElementById(`sim-height-${s}`).textContent  = hLabel;
+        document.getElementById(`sim-weight-${s}`).textContent  = wLabel;
+        document.getElementById(`sim-power-${s}`).textContent   = pLabel;
+        document.getElementById(`avg-power-${s}`).textContent   = AVG_P;
+        document.getElementById(`avg-ref-h-${s}`).textContent   = AVG_H;
+        document.getElementById(`avg-ref-w-${s}`).textContent   = AVG_W;
+        document.getElementById(`avg-cs-${s}`).textContent      = avgCS;
+        document.getElementById(`your-cs-${s}`).textContent     = yourCS;
+        document.getElementById(`pog-cs-${s}`).textContent      = pogCS;
+      });
+    }
+
+    // Restore saved values
+    const savedHeight = localStorage.getItem('cpBodyHeight');
+    if (savedHeight) {
+      document.getElementById('height-input').value  = savedHeight;
+      document.getElementById('height-slider').value = savedHeight;
+    }
+    const savedWeight = localStorage.getItem('cpBodyWeight');
+    if (savedWeight) {
+      document.getElementById('weight-input').value  = savedWeight;
+      document.getElementById('weight-slider').value = savedWeight;
+    }
+
+    updateScore();
+    updateSim();
+  </script>
+</body>
+</html>
